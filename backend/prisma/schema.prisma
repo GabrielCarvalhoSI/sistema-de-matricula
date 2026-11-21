@@ -7,3 +7,147 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
+enum Role {
+  SECRETARIA
+  ALUNO
+}
+
+enum TipoDisciplina {
+  OBRIGATORIA
+  ELETIVA_PERFIL
+}
+
+enum StatusMatricula {
+  ATIVA
+  CANCELADA
+}
+
+enum StatusHistorico {
+  APROVADO
+  REPROVADO
+}
+
+enum HorarioTurma {
+  SEG_QUA_08_10
+  SEG_QUA_10_12
+  SEG_QUA_14_16
+  SEG_QUA_16_18
+  TER_QUI_08_10
+  TER_QUI_10_12
+  TER_QUI_14_16
+  TER_QUI_16_18
+  SEX_08_12
+  SEX_14_18
+}
+
+model Usuario {
+  id       String  @id @default(uuid())
+  username String  @unique
+  password String?
+  role     Role
+  aluno    Aluno?
+
+  @@map("usuarios")
+}
+
+model Aluno {
+  id         String      @id @default(uuid())
+  nome       String
+  matricula  String      @unique
+  usuarioId  String      @unique
+  cursoId    String
+  usuario    Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  curso      Curso       @relation(fields: [cursoId], references: [id])
+  matriculas Matricula[]
+  historicos Historico[]
+
+  @@map("alunos")
+}
+
+model Curso {
+  id               String                @id @default(uuid())
+  codigo           String                @unique
+  nome             String
+  chObrigatoriaMin Int
+  chPerfilMin      Int
+  chLivreMin       Int
+  alunos           Aluno[]
+  estruturas       EstruturaCurricular[]
+
+  @@map("cursos")
+}
+
+model Disciplina {
+  id           String                @id @default(uuid())
+  codigo       String                @unique
+  nome         String
+  cargaHoraria Int
+  estruturas   EstruturaCurricular[]
+  turmas       Turma[]
+  historicos   Historico[]
+
+  @@map("disciplinas")
+}
+
+model EstruturaCurricular {
+  id           String         @id @default(uuid())
+  cursoId      String
+  disciplinaId String
+  tipo         TipoDisciplina
+
+  curso      Curso      @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  disciplina Disciplina @relation(fields: [disciplinaId], references: [id], onDelete: Cascade)
+
+  @@unique([cursoId, disciplinaId])
+  @@map("estruturas_curriculares")
+}
+
+model Professor {
+  id     String  @id @default(uuid())
+  nome   String
+  email  String  @unique
+  turmas Turma[]
+
+  @@map("professores")
+}
+
+model Turma {
+  id           String       @id @default(uuid())
+  disciplinaId String
+  professorId  String
+  vagasTotais  Int
+  horario      HorarioTurma
+
+  disciplina Disciplina  @relation(fields: [disciplinaId], references: [id])
+  professor  Professor   @relation(fields: [professorId], references: [id])
+  matriculas Matricula[]
+
+  @@map("turmas")
+}
+
+model Matricula {
+  id        String          @id @default(uuid())
+  alunoId   String
+  turmaId   String
+  status    StatusMatricula @default(ATIVA)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  aluno Aluno @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  turma Turma @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+
+  @@map("matriculas")
+}
+
+model Historico {
+  id           String          @id @default(uuid())
+  alunoId      String
+  disciplinaId String
+  status       StatusHistorico
+
+  aluno      Aluno      @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  disciplina Disciplina @relation(fields: [disciplinaId], references: [id])
+
+  @@map("historicos")
+}
