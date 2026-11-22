@@ -44,7 +44,7 @@ enum HorarioTurma {
 model Usuario {
   id       String  @id @default(uuid())
   username String  @unique
-  password String?
+  password String
   role     Role
   aluno    Aluno?
 

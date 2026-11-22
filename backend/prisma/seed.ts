@@ -5,6 +5,7 @@ import {
   StatusHistorico,
   TipoDisciplina,
 } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -19,10 +20,13 @@ async function main() {
   await prisma.disciplina.deleteMany();
   await prisma.curso.deleteMany();
 
+  const senhaHash = await bcrypt.hash('Senha@123', 10);
+
   // 1. Usuário da Secretaria
   await prisma.usuario.create({
     data: {
       username: 'secretaria',
+      password: senhaHash,
       role: Role.SECRETARIA,
     },
   });
@@ -86,6 +90,7 @@ async function main() {
   const userMariana = await prisma.usuario.create({
     data: {
       username: 'mariana.cc',
+      password: senhaHash,
       role: Role.ALUNO,
       aluno: {
         create: {
@@ -109,6 +114,7 @@ async function main() {
   const userLucas = await prisma.usuario.create({
     data: {
       username: 'lucas.si',
+      password: senhaHash,
       role: Role.ALUNO,
       aluno: {
         create: {
