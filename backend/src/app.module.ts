@@ -4,6 +4,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { SecretariaModule } from './secretaria/secretaria.module';
+import { AlunoModule } from './aluno/aluno.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -20,6 +22,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     PrismaModule,
     AuthModule,
+    SecretariaModule,
+    AlunoModule,
   ],
   controllers: [AppController],
   providers: [AppService],
