@@ -1,6 +1,6 @@
 # Sistema de Matrícula Acadêmica
 
-Aplicação web full-stack desenvolvida para o gerenciamento acadêmico de cursos, matrizes curriculares, oferta de turmas e matrículas estudantis. O sistema implementa controle de acesso baseado em papéis (`SECRETARIA` e `ALUNO`), transações atômicas para concorrência de vagas, validação de choque de horários e cálculo automático de integralização curricular com aproveitamento de horas excedentes.
+Aplicação web full-stack desenvolvida para o gerenciamento acadêmico de cursos, matrizes curriculares, oferta de turmas e matrículas estudantis. O sistema implementa controle de acesso baseado em papéis (`SECRETARIA` e `ALUNO`), transações atômicas na efetivação de matrículas, validação de choque de horários e cálculo automático de integralização curricular com aproveitamento de horas excedentes.
 
 ---
 
@@ -39,7 +39,7 @@ O projeto está estruturado como um **monorepo** desacoplado em duas aplicaçõe
 ## Estrutura do Repositório
 
 ```text
-sistema-matricula/
+sistema-de-matricula/
 ├── backend/
 │   ├── prisma/
 │   │   ├── migrations/          # Histórico de migrações SQL
@@ -47,13 +47,16 @@ sistema-matricula/
 │   │   └── seed.ts              # Carga inicial de dados para testes
 │   ├── src/
 │   │   ├── aluno/               # Oferta de turmas, matrículas, cancelamento e progresso
-│   │   ├── auth/                # Login, geração de JWT, Guards e Decorator @Roles
+│   │   ├── auth/                # Login, geração de JWT e Decorator @Roles
+│   │   │   └── guards/          # jwt-auth.guard.ts e roles.guard.ts
 │   │   ├── prisma/              # Serviço global de conexão com o banco de dados
 │   │   ├── secretaria/          # Gestão de cursos, disciplinas, grades, professores, turmas e alunos
 │   │   ├── app.module.ts        # Módulo raiz da aplicação
 │   │   └── main.ts              # Inicialização, CORS e ValidationPipe global
 │   ├── .env.example             # Modelo de variáveis de ambiente
-│   └── package.json
+│   ├── .oxlintrc.json           # Configuração do linter (oxlint)
+│   ├── package.json
+│   └── prisma.config.ts         # Configuração do Prisma CLI
 ├── frontend/
 │   ├── src/
 │   │   ├── components/          # ProtectedRoute (controle de acesso nas rotas)
@@ -64,8 +67,8 @@ sistema-matricula/
 │   │   └── App.tsx              # Configuração de roteamento
 │   └── package.json
 ├── docs/
-│   ├── der.png                  # Diagrama Entidade-Relacionamento (Modelo Conceitual)
-│   └── mer.png                  # Modelo Entidade-Relacionamento (Modelo Lógico)
+│   ├── der-conceitual.jpg       # Diagrama Entidade-Relacionamento (Modelo Conceitual)
+│   └── Modelo_logico.jpg        # Modelo Entidade-Relacionamento (Modelo Lógico)
 └── README.md
 ```
 
@@ -75,8 +78,8 @@ sistema-matricula/
 
 Os diagramas que representam a estrutura conceitual e lógica do banco de dados estão disponíveis no diretório `docs/`:
 
-* **Modelo Conceitual (DER):** [docs/der.png](docs/der.png)
-* **Modelo Lógico (MER):** [docs/mer.png](docs/mer.png)
+* **Modelo Conceitual (DER):** [docs/der-conceitual.jpg](docs/der-conceitual.jpg)
+* **Modelo Lógico (MER):** [docs/Modelo_logico.jpg](docs/Modelo_logico.jpg)
 
 ### Decisões de Arquitetura de Dados
 
@@ -103,7 +106,7 @@ Os diagramas que representam a estrutura conceitual e lógica do banco de dados 
 
 ### Perfil Aluno (`/aluno`)
 * **Consulta Paginada de Ofertas:** Listagem de turmas com suporte a paginação (`page`, `limit`), filtro textual insensível a maiúsculas/minúsculas (`search` por código ou nome da disciplina), cálculo em tempo real de vagas livres (`vagasTotais - matriculasAtivas`) e identificação da natureza da disciplina para o curso do estudante.
-* **Efetivação Transacional de Matrícula:** Executada dentro de `prisma.$transaction` para garantir consistência sob acessos simultâneos. Antes de confirmar a matrícula, o sistema valida sequencialmente:
+* **Efetivação Transacional de Matrícula:** Executada dentro de `prisma.$transaction` com o nível de isolamento padrão do PostgreSQL (`Read Committed`), agrupando atomicamente as verificações e a inserção sem bloqueio explícito (`FOR UPDATE`) nem isolamento `Serializable`. Antes de confirmar a matrícula, o sistema valida sequencialmente:
   1. Existência da turma e disponibilidade de vagas (`matriculasAtivas < vagasTotais`).
   2. Ausência de aprovação prévia na mesma disciplina na tabela `Historico`.
   3. Ausência de outra matrícula com status `ATIVA` na mesma disciplina.
@@ -169,8 +172,8 @@ O sistema adota medidas técnicas alinhadas às boas práticas de segurança de 
 
 ### 1. Clonar o repositório
 ```bash
-git clone <url-do-repositorio>
-cd sistema-matricula
+git clone https://github.com/GabrielCarvalhoSI/sistema-de-matricula.git
+cd sistema-de-matricula
 ```
 
 ### 2. Configurar e executar o Back-end
